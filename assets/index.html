@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>NetPulse Pro — مراقب وقياس سرعة الإنترنت</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="top-bar">
+      <div class="brand">
+        <div class="brand-logo">
+          <svg viewBox="0 0 36 36" width="26" height="26" fill="none">
+            <path d="M7 24A12 12 0 1 1 29 24" stroke="url(#gradLogo)" stroke-width="3.2" stroke-linecap="round"/>
+            <path d="M18 18L26 11" stroke="#F8FAFC" stroke-width="2.4" stroke-linecap="round"/>
+            <circle cx="18" cy="18" r="2.8" fill="#22D3EE"/>
+            <path d="M8 29h5l2-3 3 5 2-4 2 2h6" stroke="#22D3EE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <defs>
+              <linearGradient id="gradLogo" x1="5" y1="24" x2="31" y2="10" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#06B6D4"/>
+                <stop offset="1" stop-color="#8B5CF6"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">NetPulse Pro</div>
+          <div class="brand-sub"><span id="connDot" class="dot online"></span><span id="headerConnText">جاري فحص الشبكة...</span></div>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div class="live-pill" id="liveMiniPill" title="السرعة الحية للجهاز">
+          <span class="dl-col">↓ <b id="miniRx">0.0</b></span>
+          <span class="sep">|</span>
+          <span class="ul-col">↑ <b id="miniTx">0.0</b></span>
+        </div>
+        <button class="icon-btn" id="unitToggleBtn" title="تبديل وحدة القياس">Mbps</button>
+        <button class="icon-btn" id="themeToggleBtn" title="الوضع الليلي/النهاري">☀️</button>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Viewport -->
+    <main class="main-content">
+      <!-- ==================== TAB 1: SPEED TEST ==================== -->
+      <section id="tab-test" class="tab-panel active">
+        <!-- Active Connection Strip -->
+        <div class="card conn-strip">
+          <div class="conn-strip-main">
+            <div class="conn-badge" id="homeConnBadge">Wi-Fi</div>
+            <div class="conn-meta">
+              <div class="conn-isp" id="homeIspText">فحص مزود الخدمة...</div>
+              <div class="conn-sub" id="homeSubText">IP المحلي: — • رابط: —</div>
+            </div>
+          </div>
+          <div class="signal-pill" id="homeSignalPill">--</div>
+        </div>
+
+        <!-- Speedometer Hero Card -->
+        <div class="card gauge-card">
+          <div class="gauge-wrap">
+            <svg id="gaugeSvg" viewBox="0 0 280 198" class="gauge-svg">
+              <defs>
+                <linearGradient id="dlGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#06B6D4"/>
+                  <stop offset="55%" stop-color="#38BDF8"/>
+                  <stop offset="100%" stop-color="#22C55E"/>
+                </linearGradient>
+                <linearGradient id="ulGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#8B5CF6"/>
+                  <stop offset="60%" stop-color="#A855F7"/>
+                  <stop offset="100%" stop-color="#EC4899"/>
+                </linearGradient>
+              </defs>
+              <!-- Background track -->
+              <path id="gaugeTrack" d="" fill="none" stroke="var(--track)" stroke-width="16" stroke-linecap="round"/>
+              <!-- Active progress arc -->
+              <path id="gaugeArc" d="" fill="none" stroke="url(#dlGrad)" stroke-width="16" stroke-linecap="round"/>
+              <!-- Tick labels rendered by JS -->
+              <g id="gaugeTicks"></g>
+              <!-- Needle -->
+              <g id="gaugeNeedle" transform="rotate(-130 140 145)">
+                <line x1="140" y1="145" x2="140" y2="52" stroke="var(--text)" stroke-width="3.2" stroke-linecap="round" opacity="0.9"/>
+                <circle cx="140" cy="145" r="7" fill="#06B6D4"/>
+                <circle cx="140" cy="145" r="3" fill="#FFFFFF"/>
+              </g>
+            </svg>
+            <div class="gauge-readout">
+              <div class="gauge-phase" id="gaugePhaseLabel">جاهز للقياس</div>
+              <div class="gauge-value" id="gaugeValue">0.00</div>
+              <div class="gauge-unit" id="gaugeUnitLabel">Mbps</div>
+            </div>
+          </div>
+
+          <!-- Progress bar -->
+          <div class="test-progress-wrap">
+            <div class="test-progress-bar">
+              <div class="test-progress-fill" id="testProgressFill"></div>
+            </div>
+            <div class="test-status-row">
+              <span id="testStatusText">اضغط ابدأ لقياس سرعة الاتصال الحقيقية</span>
+              <span id="testDataUsed"></span>
+            </div>
+          </div>
+
+          <!-- Mode switcher & CTA -->
+          <div class="mode-row">
+            <div class="segmented" id="testModeSwitch">
+              <button class="seg-btn active" data-mode="full">اختبار شامل</button>
+              <button class="seg-btn" data-mode="quick">اختبار سريع</button>
+            </div>
+            <button class="cta-btn" id="startTestBtn">
+              <span class="cta-pulse"></span>
+              <span id="startTestLabel">ابدأ القياس</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 4 Core Metric Tiles -->
+        <div class="metrics-grid">
+          <div class="metric-tile dl-tile">
+            <div class="metric-head"><span>التحميل</span><span class="badge-dot dl"></span></div>
+            <div class="metric-val" id="resDl">—</div>
+            <div class="metric-unit unit-text">Mbps</div>
+          </div>
+          <div class="metric-tile ul-tile">
+            <div class="metric-head"><span>الرفع</span><span class="badge-dot ul"></span></div>
+            <div class="metric-val" id="resUl">—</div>
+            <div class="metric-unit unit-text">Mbps</div>
+          </div>
+          <div class="metric-tile ping-tile">
+            <div class="metric-head"><span>البينغ (Ping)</span><span class="badge-dot ping"></span></div>
+            <div class="metric-val" id="resPing">—</div>
+            <div class="metric-unit">ms</div>
+          </div>
+          <div class="metric-tile jitter-tile">
+            <div class="metric-head"><span>التذبذب / الفقد</span><span class="badge-dot jitter"></span></div>
+            <div class="metric-val" id="resJitter">—</div>
+            <div class="metric-unit" id="resLoss">فقدان: —%</div>
+          </div>
+        </div>
+
+        <!-- Live Speed Waveform Card -->
+        <div class="card">
+          <div class="card-header">
+            <h3>منحنى القياس اللحظي</h3>
+            <div class="legend-inline">
+              <span><i class="lg dl"></i> تحميل</span>
+              <span><i class="lg ul"></i> رفع</span>
+            </div>
+          </div>
+          <div class="chart-box sm">
+            <canvas id="liveTestWaveChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Quality Score & Suitability -->
+        <div class="card" id="suitabilityCard">
+          <div class="card-header">
+            <h3>تقييم جودة الاتصال</h3>
+            <span class="score-pill" id="homeQualityBadge">غير مقاس</span>
+          </div>
+          <div class="suit-grid">
+            <div class="suit-item">
+              <div class="suit-title">الألعاب أونلاين</div>
+              <div class="suit-status" id="suitGaming">—</div>
+            </div>
+            <div class="suit-item">
+              <div class="suit-title">بث فيديو 4K</div>
+              <div class="suit-status" id="suit4k">—</div>
+            </div>
+            <div class="suit-item">
+              <div class="suit-title">مكالمات الفيديو</div>
+              <div class="suit-status" id="suitCall">—</div>
+            </div>
+            <div class="suit-item">
+              <div class="suit-title">التصفح والتحميل</div>
+              <div class="suit-status" id="suitWeb">—</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: CONTINUOUS MONITOR ==================== -->
+      <section id="tab-monitor" class="tab-panel">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3>المراقب الحي المحلي (بدون استهلاك بيانات)</h3>
+              <p class="card-sub">يقيس حركة الشبكة الفعلية مباشرة من نواة الجهاز كل ثانية</p>
+            </div>
+            <button class="mini-btn" id="resetSessionBtn">تصفير الجلسة</button>
+          </div>
+
+          <div class="monitor-kpi-row">
+            <div class="mkpi">
+              <span>التحميل الآن</span>
+              <strong class="dl-col" id="monLiveRx">0.00</strong>
+              <small class="unit-text">Mbps</small>
+            </div>
+            <div class="mkpi">
+              <span>الرفع الآن</span>
+              <strong class="ul-col" id="monLiveTx">0.00</strong>
+              <small class="unit-text">Mbps</small>
+            </div>
+            <div class="mkpi">
+              <span>ذروة التحميل</span>
+              <strong id="monPeakRx">0.00</strong>
+              <small class="unit-text">Mbps</small>
+            </div>
+            <div class="mkpi">
+              <span>بيانات الجلسة</span>
+              <strong id="monSessionTotal">0.0</strong>
+              <small>MB</small>
+            </div>
+          </div>
+
+          <div class="chart-box md">
+            <canvas id="liveTrafficChart"></canvas>
+          </div>
+          <div class="legend-inline center">
+            <span><i class="lg dl"></i> تحميل فوري (RX)</span>
+            <span><i class="lg ul"></i> رفع فوري (TX)</span>
+            <span id="monPingBadge" class="muted">البينغ الدوري: —</span>
+          </div>
+        </div>
+
+        <!-- Continuous Auto-Logger Controls -->
+        <div class="card">
+          <div class="card-header">
+            <h3>إعدادات السجل المستمر والفحص التلقائي</h3>
+            <span class="badge-live" id="autoCountdownBadge" style="display:none;"></span>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <div class="setting-title">التسجيل التاريخي المستمر محلياً</div>
+              <div class="setting-desc">حفظ عينات سرعة الشبكة الحية باستمرار في SQLite المحلي</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="chkContinuousLog" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <div class="setting-title">فاصل حفظ السجل المستمر</div>
+              <div class="setting-desc">المدة بين كل نقطة مسجلة في المخطط الزمني</div>
+            </div>
+            <select id="selLogInterval" class="select-input">
+              <option value="10">كل 10 ثوانٍ</option>
+              <option value="15" selected>كل 15 ثانية</option>
+              <option value="30">كل 30 ثانية</option>
+              <option value="60">كل دقيقة</option>
+            </select>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <div class="setting-title">قياس البينغ مع التسجيل المستمر</div>
+              <div class="setting-desc">فحص خفيف جداً لزمن الاستجابة عند حفظ كل عينة</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="chkProbePing" />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <div class="setting-title">اختبار سرعة تلقائي مجدول</div>
+              <div class="setting-desc">تشغيل قياس تلقائي وحفظه في السجل التاريخي</div>
+            </div>
+            <select id="selAutoTest" class="select-input">
+              <option value="0" selected>معطّل</option>
+              <option value="1">كل دقيقة</option>
+              <option value="5">كل 5 دقائق</option>
+              <option value="15">كل 15 دقيقة</option>
+              <option value="30">كل 30 دقيقة</option>
+              <option value="60">كل ساعة</option>
+            </select>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <div class="setting-title">نوع الفحص التلقائي</div>
+              <div class="setting-desc">سريع (يوفر البيانات) أو شامل (أكثر دقة)</div>
+            </div>
+            <select id="selAutoMode" class="select-input">
+              <option value="quick" selected>سريع</option>
+              <option value="full">شامل</option>
+            </select>
+          </div>
+
+          <div class="setting-row no-border">
+            <div>
+              <div class="setting-title">إبقاء الشاشة نشطة أثناء المراقبة</div>
+              <div class="setting-desc">يمنع إطفاء الشاشة لمتابعة المخطط الحي باستمرار</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="chkKeepScreen" />
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Saved Continuous Timeline Chart -->
+        <div class="card">
+          <div class="card-header">
+            <h3>المخطط الزمني المستمر (من السجل المحلي)</h3>
+            <div class="chip-group compact" id="timelineRangeChips">
+              <button class="chip active" data-min="15">15 د</button>
+              <button class="chip" data-min="60">ساعة</button>
+              <button class="chip" data-min="360">6 س</button>
+              <button class="chip" data-min="1440">24 س</button>
+            </div>
+          </div>
+          <div class="chart-box md interactive">
+            <canvas id="savedTimelineChart"></canvas>
+            <div class="chart-tooltip" id="timelineTooltip"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: ANALYTICS & CHARTS ==================== -->
+      <section id="tab-charts" class="tab-panel">
+        <!-- Filters -->
+        <div class="filter-bar">
+          <div class="chip-group" id="chartTimeChips">
+            <button class="chip" data-hours="1">آخر ساعة</button>
+            <button class="chip" data-hours="24">اليوم</button>
+            <button class="chip active" data-hours="168">7 أيام</button>
+            <button class="chip" data-hours="720">30 يوماً</button>
+            <button class="chip" data-hours="0">الكل</button>
+          </div>
+          <div class="chip-group" id="chartConnChips">
+            <button class="chip active" data-conn="all">كل الشبكات</button>
+            <button class="chip" data-conn="wifi">Wi-Fi</button>
+            <button class="chip" data-conn="mobile">بيانات الجوال</button>
+          </div>
+        </div>
+
+        <!-- KPI Summary Grid -->
+        <div class="kpi-grid-3">
+          <div class="kpi-card">
+            <span>متوسط التحميل</span>
+            <strong class="dl-col" id="stAvgDl">0.0</strong>
+            <small class="unit-text">Mbps</small>
+          </div>
+          <div class="kpi-card">
+            <span>أعلى تحميل</span>
+            <strong id="stMaxDl">0.0</strong>
+            <small class="unit-text">Mbps</small>
+          </div>
+          <div class="kpi-card">
+            <span>متوسط الرفع</span>
+            <strong class="ul-col" id="stAvgUl">0.0</strong>
+            <small class="unit-text">Mbps</small>
+          </div>
+          <div class="kpi-card">
+            <span>متوسط البينغ</span>
+            <strong class="ping-col" id="stAvgPing">0</strong>
+            <small>ms</small>
+          </div>
+          <div class="kpi-card">
+            <span>نسبة الاستقرار</span>
+            <strong class="ok-col" id="stStability">0%</strong>
+            <small id="stCount">0 قياس</small>
+          </div>
+          <div class="kpi-card">
+            <span>البيانات المقاسة</span>
+            <strong id="stDataMb">0</strong>
+            <small>MB</small>
+          </div>
+        </div>
+
+        <!-- Historical Speed / Latency Trend Chart -->
+        <div class="card">
+          <div class="card-header">
+            <h3>تطور السرعة عبر الزمن</h3>
+            <div class="segmented sm" id="trendMetricSwitch">
+              <button class="seg-btn active" data-metric="speed">السرعة</button>
+              <button class="seg-btn" data-metric="latency">البينغ</button>
+            </div>
+          </div>
+          <div class="chart-box lg interactive">
+            <canvas id="historyTrendChart"></canvas>
+            <div class="chart-tooltip" id="trendTooltip"></div>
+          </div>
+          <div class="chart-hint">المس أي نقطة في المخطط لعرض تفاصيل القياس والوقت</div>
+        </div>
+
+        <!-- Hourly Performance Profile -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3>متوسط السرعة حسب ساعات اليوم</h3>
+              <p class="card-sub" id="hourlyInsightText">يعرض أسرع وأبطأ ساعات الإنترنت خلال اليوم</p>
+            </div>
+          </div>
+          <div class="chart-box md">
+            <canvas id="hourlyBarChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Quality Breakdown -->
+        <div class="card">
+          <div class="card-header">
+            <h3>توزيع جودة الاتصال</h3>
+            <span class="score-pill" id="stAvgQuality">متوسط: —</span>
+          </div>
+          <div class="dist-bar" id="qualityDistBar">
+            <div class="dist-seg exc" style="width:0%"></div>
+            <div class="dist-seg good" style="width:0%"></div>
+            <div class="dist-seg fair" style="width:0%"></div>
+            <div class="dist-seg poor" style="width:0%"></div>
+          </div>
+          <div class="dist-legend">
+            <div><i class="lg exc"></i> ممتاز (<b id="dExc">0</b>)</div>
+            <div><i class="lg good"></i> جيد (<b id="dGood">0</b>)</div>
+            <div><i class="lg fair"></i> متوسط (<b id="dFair">0</b>)</div>
+            <div><i class="lg poor"></i> ضعيف (<b id="dPoor">0</b>)</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: HISTORY LOG ==================== -->
+      <section id="tab-history" class="tab-panel">
+        <div class="card toolbar-card">
+          <div class="search-row">
+            <input type="text" id="historySearch" class="text-input" placeholder="ابحث بالتاريخ أو الشبكة أو الملاحظة..." />
+            <select id="historyTypeFilter" class="select-input">
+              <option value="all">كل الأنواع</option>
+              <option value="full">شامل</option>
+              <option value="quick">سريع</option>
+              <option value="auto">تلقائي</option>
+            </select>
+          </div>
+          <div class="export-row">
+            <button class="action-btn primary" id="btnExportCsv">تصدير CSV</button>
+            <button class="action-btn" id="btnExportJson">نسخة JSON</button>
+            <button class="action-btn" id="btnImportJson">استيراد</button>
+            <button class="action-btn danger" id="btnClearHistory">مسح الكل</button>
+          </div>
+        </div>
+
+        <div id="historyList" class="history-list"></div>
+      </section>
+
+      <!-- ==================== TAB 5: NETWORK DETAILS & TOOLS ==================== -->
+      <section id="tab-network" class="tab-panel">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3>تفاصيل الشبكة الحالية</h3>
+              <p class="card-sub">قراءة مباشرة ومحلية من واجهات اتصال الجهاز</p>
+            </div>
+            <button class="mini-btn" id="btnRefreshNet">تحديث</button>
+          </div>
+
+          <!-- Signal Strength Bar -->
+          <div class="signal-box" id="wifiSignalBox">
+            <div class="signal-head">
+              <span>قوة إشارة Wi-Fi</span>
+              <strong id="detSignalText">—</strong>
+            </div>
+            <div class="signal-meter">
+              <div class="signal-meter-fill" id="detSignalBar" style="width:0%"></div>
+            </div>
+          </div>
+
+          <div class="details-grid" id="networkDetailsGrid"></div>
+
+          <div class="perm-row" id="ssidPermRow" style="display:none;">
+            <span>لإظهار اسم شبكة Wi-Fi (SSID) يتطلب أندرويد إذن الموقع المحلي:</span>
+            <button class="mini-btn" id="btnAskLocation">منح الإذن</button>
+          </div>
+        </div>
+
+        <!-- Local Ping & Router Diagnostic Tool -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3>أداة فحص الاستجابة المحلية والراوتر</h3>
+              <p class="card-sub">فحص البينغ والـ DNS والتذبذب للراوتر أو أي خادم مباشرة</p>
+            </div>
+          </div>
+          <div class="ping-presets">
+            <button class="chip" id="btnPingGateway">الراوتر المحلي</button>
+            <button class="chip" data-host="1.1.1.1">Cloudflare 1.1.1.1</button>
+            <button class="chip" data-host="8.8.8.8">Google 8.8.8.8</button>
+            <button class="chip" data-host="9.9.9.9">Quad9 9.9.9.9</button>
+          </div>
+          <div class="search-row" style="margin-top:10px;">
+            <input type="text" id="pingHostInput" class="text-input" value="1.1.1.1" placeholder="عنوان IP أو نطاق (مثلاً 192.168.1.1)" />
+            <button class="action-btn primary" id="btnRunPing">فحص</button>
+          </div>
+          <div id="pingResultBox" class="ping-result-box" style="display:none;"></div>
+        </div>
+
+        <!-- Local Privacy Guarantee Card -->
+        <div class="card privacy-card">
+          <div class="privacy-title">🔒 تطبيق محلي 100% — بدون خادم وسيط</div>
+          <p class="privacy-text">
+            يعمل NetPulse Pro محلياً بالكامل على جهازك. تُخزن جميع القياسات والمخططات والسجل التاريخي المستمر في قاعدة بيانات SQLite داخلية على هاتفك فقط، مع إمكانية التصدير والاستيراد المحلي بملفات CSV و JSON في أي وقت.
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav">
+      <button class="nav-item active" data-tab="test">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 14l4-4M4.9 19a9 9 0 1 1 14.2 0" stroke-linecap="round"/>
+        </svg>
+        <span>القياس</span>
+      </button>
+      <button class="nav-item" data-tab="monitor">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>المراقبة</span>
+      </button>
+      <button class="nav-item" data-tab="charts">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M3 3v18h18M7 15l4-4 3 3 5-6" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>المخططات</span>
+      </button>
+      <button class="nav-item" data-tab="history">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15" stroke-linecap="round"/>
+        </svg>
+        <span>السجل</span>
+      </button>
+      <button class="nav-item" data-tab="network">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M5 12.55a11 11 0 0 1 14.08 0M8.53 16.11a6 6 0 0 1 6.95 0M12 20h.01" stroke-linecap="round"/>
+        </svg>
+        <span>الشبكة</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Record Detail Modal -->
+  <div id="detailModal" class="modal-backdrop" style="display:none;">
+    <div class="modal-sheet">
+      <div class="modal-handle"></div>
+      <div class="modal-header">
+        <div>
+          <h3 id="modalTitle">تفاصيل القياس</h3>
+          <p class="card-sub" id="modalSubtitle"></p>
+        </div>
+        <button class="icon-btn" id="closeModalBtn">✕</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <!-- Toast Banner -->
+  <div id="toastBanner" class="toast-banner"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

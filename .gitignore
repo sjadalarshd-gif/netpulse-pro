@@ -1,0 +1,15 @@
+# Build artifacts & signing keys (NEVER commit)
+build/
+*.apk
+*.idsig
+*.keystore
+*.jks
+*.p12
+*.pem
+.env
+.env.*
+node_modules/
+dist/
+jniLibs/
+third_party/
+.DS_Store
